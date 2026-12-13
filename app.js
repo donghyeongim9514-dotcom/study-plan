@@ -309,26 +309,42 @@ function plotSVG(g) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(g.title || "그래프")}">${out}</svg>` + (g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : "");
 }
 
-// ── 5분 수학: 대수 → 확통 → 미적분I 순서로 하루 한 문제씩 돈다
-const MQ = (window.MATHQ || [])[DAYNO % Math.max(1, (window.MATHQ || []).length)];
+// ── 5분 수학: 하루 기본 1문제, 원하면 2문제 더 (최대 3).
+//    하루에 3칸씩 넘어가므로 대수 → 확통 → 미적분I이 매일 한 번씩 나온다.
+const MATH_MAX = 3;
+const MQS = window.MATHQ || [];
+const mathIdx = k => (DAYNO * MATH_MAX + k) % Math.max(1, MQS.length);
+function mathList(day) {
+  if (!day.maths) day.maths = [{ tries: 0 }];
+  return day.maths;
+}
 function renderMath(day) {
-  if (!MQ) return;
-  $("math-field").textContent = `${MQ.subject} · ${MQ.unit}`;
-  $("math-q").textContent = MQ.q;
-  const m = day.math || null, done = !!(m && (m.ok || m.gaveUp));
-  $("math-ans").disabled = $("math-check").disabled = $("math-giveup").disabled = done;
-  if (m && m.ans != null) $("math-ans").value = m.ans;
-  const msg = $("math-msg");
-  msg.className = "msg";
-  if (!m) msg.textContent = "";
-  else if (m.ok) { msg.textContent = `정답! (${m.tries}번 만에)`; msg.classList.add("right"); }
-  else if (m.gaveUp) { msg.textContent = `정답은 ${MQ.answer}이에요. 풀이를 따라가 보고, 내일 다시 혼자 풀어 보세요.`; msg.classList.add("wrong"); }
-  else { msg.textContent = `아쉬워요. 다시 해 보세요 (${m.tries}번 시도)`; msg.classList.add("wrong"); }
-  $("math-steps").hidden = !done;
-  $("math-steps").innerHTML = done ? MQ.steps.map(t => `<li>${esc(t)}</li>`).join("") : "";
-  const gf = $("math-graph");
-  gf.hidden = !(done && MQ.graph);
-  gf.innerHTML = done && MQ.graph ? plotSVG(MQ.graph) : "";
+  if (!MQS.length) return;
+  const list = day.maths || [{ tries: 0 }];
+  $("math-count").textContent = `오늘 ${list.length} / ${MATH_MAX}문제`;
+  $("math-list").innerHTML = list.map((m, k) => {
+    const Q = MQS[mathIdx(k)], done = !!(m.ok || m.gaveUp);
+    let msg = "", cls = "";
+    if (m.ok) { msg = `정답! (${m.tries}번 만에)`; cls = "right"; }
+    else if (m.gaveUp) { msg = `정답은 ${Q.answer}이에요. 풀이를 따라가 보고, 다음에 다시 혼자 풀어 보세요.`; cls = "wrong"; }
+    else if (m.tries) { msg = `아쉬워요. 다시 해 보세요 (${m.tries}번 시도)`; cls = "wrong"; }
+    return `<article class="mcard" data-k="${k}">
+      <span class="field">${k + 1}번 · ${esc(Q.subject)} · ${esc(Q.unit)}</span>
+      <p class="mathq">${esc(Q.q)}</p>
+      <form class="row mform" data-k="${k}">
+        <input type="number" inputmode="numeric" placeholder="답 (자연수)" value="${m.ans ?? ""}" ${done ? "disabled" : ""}>
+        <button type="submit" class="primary" ${done ? "disabled" : ""}>확인</button>
+        <button type="button" class="ghost mgive" ${done ? "disabled" : ""}>풀이 보기</button>
+      </form>
+      <p class="msg ${cls}">${msg}</p>
+      ${done && Q.graph ? `<figure class="graph">${plotSVG(Q.graph)}</figure>` : ""}
+      ${done ? `<ol class="steps">${Q.steps.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
+    </article>`;
+  }).join("");
+  const last = list[list.length - 1];
+  const more = $("math-more");
+  more.hidden = !(last.ok || last.gaveUp) || list.length >= MATH_MAX;
+  more.textContent = `한 문제 더 풀기 (${MATH_MAX - list.length}개 남음)`;
 }
 
 // ── 목표 틀
@@ -469,28 +485,41 @@ $("read-choices").addEventListener("click", e => {
 
 // 5분 수학: 타이머와 채점 (독서 타이머와 따로 돈다)
 let mleft = 300, mtimer = null;
+const mshow = () => { $("mtimer").textContent = `${Math.floor(mleft / 60)}:${pad(mleft % 60)}`; $("mtimer").classList.toggle("over", mleft === 0); };
+const mstop = () => { clearInterval(mtimer); mtimer = null; };
 $("mtimer-btn").addEventListener("click", () => {
-  const show = () => { $("mtimer").textContent = `${Math.floor(mleft / 60)}:${pad(mleft % 60)}`; $("mtimer").classList.toggle("over", mleft === 0); };
-  if (mtimer) { clearInterval(mtimer); mtimer = null; $("mtimer-btn").textContent = "계속"; return; }
+  if (mtimer) { mstop(); $("mtimer-btn").textContent = "계속"; return; }
   if (mleft === 0) mleft = 300;
   $("mtimer-btn").textContent = "멈춤";
   mtimer = setInterval(() => {
-    mleft--; show();
-    if (mleft === 0) { clearInterval(mtimer); mtimer = null; $("mtimer-btn").textContent = "다시"; $("math-msg").textContent = "5분이 지났어요. 조금 더 붙잡거나 풀이를 보세요."; }
+    mleft--; mshow();
+    if (mleft === 0) { mstop(); $("mtimer-btn").textContent = "다시"; }
   }, 1000);
 });
 const mathDay = () => state.days[TODAY] || (state.days[TODAY] = { wrong: [] });
-$("math-form").addEventListener("submit", e => {
+$("math-list").addEventListener("submit", e => {
   e.preventDefault();
-  const v = $("math-ans").value.trim(); if (v === "" || !MQ) return;
-  const day = mathDay(), m = day.math || (day.math = { tries: 0 });
-  m.tries++; m.ans = +v; m.ok = +v === MQ.answer;
+  const f = e.target.closest(".mform"); if (!f) return;
+  const v = f.querySelector("input").value.trim(); if (v === "") return;
+  const k = +f.dataset.k, m = mathList(mathDay())[k];
+  m.tries = (m.tries || 0) + 1; m.ans = +v; m.ok = +v === MQS[mathIdx(k)].answer;
+  if (m.ok) mstop();
   save(); render();
 });
-$("math-giveup").addEventListener("click", () => {
-  if (!MQ) return;
-  const day = mathDay(), m = day.math || (day.math = { tries: 0 });
-  m.gaveUp = true; save(); render();
+$("math-list").addEventListener("click", e => {
+  const b = e.target.closest(".mgive"); if (!b) return;
+  const k = +b.closest(".mform").dataset.k, m = mathList(mathDay())[k];
+  m.gaveUp = true; mstop(); save(); render();
+});
+// 한 문제 더: 타이머를 5분으로 되돌리고 새 문제를 연다
+$("math-more").addEventListener("click", () => {
+  const list = mathList(mathDay());
+  if (list.length >= MATH_MAX) return;
+  list.push({ tries: 0 });
+  mstop(); mleft = 300; mshow(); $("mtimer-btn").textContent = "시작";
+  save(); render();
+  const cards = document.querySelectorAll(".mcard");
+  cards[cards.length - 1].scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 // 목표 틀: 카드 안의 버튼은 data-act 이름으로 구분한다

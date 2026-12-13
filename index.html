@@ -66,25 +66,18 @@
     </div>
   </section>
 
-  <!-- 5분 수학: 모의고사 4점 수준 한 문제 -->
+  <!-- 5분 수학: 모의고사 4점 수준, 하루 1문제 + 원하면 2문제 더 -->
   <section id="math" class="view">
     <div class="read-head">
-      <span class="field" id="math-field"></span>
+      <span class="field" id="math-count"></span>
       <div class="timer">
         <b id="mtimer">5:00</b>
         <button class="ghost" id="mtimer-btn">시작</button>
       </div>
     </div>
     <p class="hint">4점 문제는 5분 안에 못 풀어도 괜찮아요. 5분 동안 끝까지 붙잡아 보고, 막히면 풀이를 보세요.</p>
-    <p class="mathq" id="math-q"></p>
-    <form class="row" id="math-form">
-      <input type="number" id="math-ans" inputmode="numeric" placeholder="답 (자연수)">
-      <button type="submit" class="primary" id="math-check">확인</button>
-      <button type="button" class="ghost" id="math-giveup">풀이 보기</button>
-    </form>
-    <p class="msg" id="math-msg"></p>
-    <figure class="graph" id="math-graph" hidden></figure>
-    <ol class="steps" id="math-steps" hidden></ol>
+    <div id="math-list"></div>
+    <button class="ghost" id="math-more" hidden>한 문제 더 풀기</button>
   </section>
 
   <!-- 목표: 석 달 → 한 달 → 일주일 → 오늘로 내려오는 틀 -->
@@ -191,6 +184,7 @@
 <script src="config.js"></script>
 <script src="content.js"></script>
 <script src="math.js"></script>
+<script src="math2.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

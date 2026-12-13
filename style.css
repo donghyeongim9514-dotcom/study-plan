@@ -160,15 +160,15 @@ label input { margin-top: 4px; color: var(--ink); }
 
 /* 5분 수학 */
 .mathq { white-space: pre-line; font-size: 16.5px; line-height: 1.85; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-#math-form input { flex: 1 1 140px; min-height: 44px; font-size: 16px; }
-#math-form .primary { margin-top: 0; flex: 0 0 auto; background: var(--main); color: var(--main-ink); border: 0; padding: 0 22px; }
-#math-form button:disabled, #math-form input:disabled { opacity: .5; cursor: default; }
-#math-form .ghost { margin-top: 0; }
+.mform input { flex: 1 1 140px; min-height: 44px; font-size: 16px; }
+.mform .primary { margin-top: 0; flex: 0 0 auto; background: var(--main); color: var(--main-ink); border: 0; padding: 0 22px; }
+#math-form button:disabled, .mform input:disabled { opacity: .5; cursor: default; }
+.mform .ghost { margin-top: 0; }
 .steps { line-height: 1.8; padding-left: 22px; }
 .steps li { margin-bottom: 6px; }
 .steps li:last-child { list-style: none; margin-left: -22px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--main) 12%, var(--card)); font-weight: 600; }
-#math-msg.right { color: var(--main); font-weight: 700; }
-#math-msg.wrong { color: var(--warn); font-weight: 700; }
+.mcard .msg.right { color: var(--main); font-weight: 700; }
+.mcard .msg.wrong { color: var(--warn); font-weight: 700; }
 .graph { margin: 14px 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
 .graph svg { width: 100%; height: auto; display: block; }
 .graph .grid { stroke: var(--line); stroke-width: 1; }
@@ -180,3 +180,6 @@ label input { margin-top: 4px; color: var(--ink); }
 .graph .pt { fill: var(--ink, currentColor); }
 .graph .lbl { font-size: 13px; font-weight: 700; fill: var(--ink, currentColor); }
 .graph figcaption { font-size: 13.5px; color: var(--soft); padding: 4px 6px 2px; }
+.mcard { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 18px; }
+.mcard:first-child { border-top: 0; margin-top: 4px; padding-top: 0; }
+#math-more { width: 100%; margin-top: 18px; }

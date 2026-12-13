@@ -244,16 +244,6 @@ function renderReading(day) {
   $("read-field").textContent = READ.book ? `${READ.field} · ${READ.book}` : READ.field;
   $("read-title").textContent = READ.title;
   $("read-text").innerHTML = READ.text.split("\n\n").map(p => `<p>${esc(p)}</p>`).join("");
-  $("read-q").textContent = READ.q;
-  const pick = day.read ? day.read.pick : null;
-  $("read-choices").innerHTML = READ.choices.map((c, i) => {
-    let cls = "";
-    if (pick !== null) cls = i === READ.answer ? "right" : (i === pick ? "wrong" : "");
-    return `<button data-i="${i}" class="${cls}" ${pick !== null ? "disabled" : ""}>${"①②③④"[i]} ${esc(c)}</button>`;
-  }).join("");
-  const why = $("read-why");
-  why.hidden = pick === null;
-  if (pick !== null) why.textContent = `${pick === READ.answer ? "정답이에요." : `아쉬워요. 정답은 ${"①②③④"[READ.answer]}이에요.`} ${READ.why}`;
 }
 
 // ── 그래프: 문제마다 graph 정보가 있으면 SVG로 그린다 (라이브러리 없이)
@@ -480,28 +470,6 @@ function twice(btn, label, fn) {
   });
 }
 twice($("regen"), "한 번 더 누르면 체크가 지워지고 새로 만들어요", () => { if (state.settings) { makePlan(TODAY); render(); } });
-
-// 하루 독서: 10분 타이머와 문제
-let left = 600, timerId = null;
-const showTime = () => {
-  $("timer").textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
-  $("timer").classList.toggle("over", left === 0);
-};
-$("timer-btn").addEventListener("click", () => {
-  if (timerId) { clearInterval(timerId); timerId = null; $("timer-btn").textContent = "계속"; return; }
-  if (left === 0) left = 600;
-  $("timer-btn").textContent = "멈춤";
-  timerId = setInterval(() => {
-    left--; showTime();
-    if (left === 0) { clearInterval(timerId); timerId = null; $("timer-btn").textContent = "다시"; }
-  }, 1000);
-});
-$("read-choices").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b || b.disabled) return;
-  const day = state.days[TODAY] || (state.days[TODAY] = { wrong: [] });
-  day.read = { pick: +b.dataset.i, ok: +b.dataset.i === READ.answer };
-  save(); render();
-});
 
 // 5분 수학: 타이머와 채점 (독서 타이머와 따로 돈다)
 let mleft = 300, mtimer = null;

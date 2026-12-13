@@ -220,6 +220,7 @@ function render() {
 
   renderQuote();
   renderReading(day);
+  renderMath(day);
   renderGoals(day);
 
   // 설정
@@ -253,6 +254,25 @@ function renderReading(day) {
   const why = $("read-why");
   why.hidden = pick === null;
   if (pick !== null) why.textContent = `${pick === READ.answer ? "정답이에요." : `아쉬워요. 정답은 ${"①②③④"[READ.answer]}이에요.`} ${READ.why}`;
+}
+
+// ── 5분 수학: 대수 → 확통 → 미적분I 순서로 하루 한 문제씩 돈다
+const MQ = (window.MATHQ || [])[DAYNO % Math.max(1, (window.MATHQ || []).length)];
+function renderMath(day) {
+  if (!MQ) return;
+  $("math-field").textContent = `${MQ.subject} · ${MQ.unit}`;
+  $("math-q").textContent = MQ.q;
+  const m = day.math || null, done = !!(m && (m.ok || m.gaveUp));
+  $("math-ans").disabled = $("math-check").disabled = $("math-giveup").disabled = done;
+  if (m && m.ans != null) $("math-ans").value = m.ans;
+  const msg = $("math-msg");
+  msg.className = "msg";
+  if (!m) msg.textContent = "";
+  else if (m.ok) { msg.textContent = `정답! (${m.tries}번 만에)`; msg.classList.add("right"); }
+  else if (m.gaveUp) { msg.textContent = `정답은 ${MQ.answer}이에요. 풀이를 따라가 보고, 내일 다시 혼자 풀어 보세요.`; msg.classList.add("wrong"); }
+  else { msg.textContent = `아쉬워요. 다시 해 보세요 (${m.tries}번 시도)`; msg.classList.add("wrong"); }
+  $("math-steps").hidden = !done;
+  $("math-steps").innerHTML = done ? MQ.steps.map(t => `<li>${esc(t)}</li>`).join("") : "";
 }
 
 // ── 목표 틀
@@ -389,6 +409,32 @@ $("read-choices").addEventListener("click", e => {
   const day = state.days[TODAY] || (state.days[TODAY] = { wrong: [] });
   day.read = { pick: +b.dataset.i, ok: +b.dataset.i === READ.answer };
   save(); render();
+});
+
+// 5분 수학: 타이머와 채점 (독서 타이머와 따로 돈다)
+let mleft = 300, mtimer = null;
+$("mtimer-btn").addEventListener("click", () => {
+  const show = () => { $("mtimer").textContent = `${Math.floor(mleft / 60)}:${pad(mleft % 60)}`; $("mtimer").classList.toggle("over", mleft === 0); };
+  if (mtimer) { clearInterval(mtimer); mtimer = null; $("mtimer-btn").textContent = "계속"; return; }
+  if (mleft === 0) mleft = 300;
+  $("mtimer-btn").textContent = "멈춤";
+  mtimer = setInterval(() => {
+    mleft--; show();
+    if (mleft === 0) { clearInterval(mtimer); mtimer = null; $("mtimer-btn").textContent = "다시"; $("math-msg").textContent = "5분이 지났어요. 조금 더 붙잡거나 풀이를 보세요."; }
+  }, 1000);
+});
+const mathDay = () => state.days[TODAY] || (state.days[TODAY] = { wrong: [] });
+$("math-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("math-ans").value.trim(); if (v === "" || !MQ) return;
+  const day = mathDay(), m = day.math || (day.math = { tries: 0 });
+  m.tries++; m.ans = +v; m.ok = +v === MQ.answer;
+  save(); render();
+});
+$("math-giveup").addEventListener("click", () => {
+  if (!MQ) return;
+  const day = mathDay(), m = day.math || (day.math = { tries: 0 });
+  m.gaveUp = true; save(); render();
 });
 
 // 목표 틀: 카드 안의 버튼은 data-act 이름으로 구분한다

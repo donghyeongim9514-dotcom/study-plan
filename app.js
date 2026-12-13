@@ -256,6 +256,59 @@ function renderReading(day) {
   if (pick !== null) why.textContent = `${pick === READ.answer ? "정답이에요." : `아쉬워요. 정답은 ${"①②③④"[READ.answer]}이에요.`} ${READ.why}`;
 }
 
+// ── 그래프: 문제마다 graph 정보가 있으면 SVG로 그린다 (라이브러리 없이)
+function plotSVG(g) {
+  const W = 560, H = 340, P = 34;
+  const [x0, x1] = g.x, [y0, y1] = g.y;
+  const X = x => P + (x - x0) / (x1 - x0) * (W - 2 * P);
+  const Y = y => H - P - (y - y0) / (y1 - y0) * (H - 2 * P);
+  const nice = r => { const raw = r / 8, e = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw / e; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e; };
+  const fmt = v => +v.toFixed(4) + "";
+  const C = ["var(--main)", "var(--warn)", "#3b82f6", "#a855f7"];
+  const cid = "c" + Math.random().toString(36).slice(2, 8);
+  let out = `<defs><clipPath id="${cid}"><rect x="${P}" y="${P / 2}" width="${W - 2 * P}" height="${H - P - P / 2}"/></clipPath></defs>`;
+  // 격자와 눈금
+  const sx = g.xstep || nice(x1 - x0), sy = g.ystep || nice(y1 - y0);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx) {
+    out += `<line x1="${X(v)}" y1="${P / 2}" x2="${X(v)}" y2="${H - P}" class="grid"/>`;
+    if (Math.abs(v) > 1e-9) out += `<text x="${X(v)}" y="${Math.min(H - P + 14, Math.max(P, Y(0) + 14))}" class="tick" text-anchor="middle">${fmt(v)}</text>`;
+  }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy) {
+    out += `<line x1="${P}" y1="${Y(v)}" x2="${W - P}" y2="${Y(v)}" class="grid"/>`;
+    if (Math.abs(v) > 1e-9) out += `<text x="${Math.max(P, Math.min(W - P, X(0))) - 4}" y="${Y(v) + 4}" class="tick" text-anchor="end">${fmt(v)}</text>`;
+  }
+  // 축
+  if (y0 <= 0 && y1 >= 0) out += `<line x1="${P}" y1="${Y(0)}" x2="${W - P}" y2="${Y(0)}" class="axis"/>`;
+  if (x0 <= 0 && x1 >= 0) out += `<line x1="${X(0)}" y1="${P / 2}" x2="${X(0)}" y2="${H - P}" class="axis"/>`;
+  const path = (f, a, b) => { let d = ""; const n = 240; for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? "L" : "M") + X(x).toFixed(1) + "," + Y(Math.max(y0 - (y1 - y0), Math.min(y1 + (y1 - y0), y))).toFixed(1); } return d; };
+  // 색칠한 영역 (두 함수 사이, 또는 함수와 x축 사이)
+  (g.fills || []).forEach(F => {
+    const lo = F.lo || (() => 0), n = 120; let d = "";
+    for (let i = 0; i <= n; i++) { const x = F.from + (F.to - F.from) * i / n; d += (i ? "L" : "M") + X(x) + "," + Y(F.hi(x)); }
+    for (let i = n; i >= 0; i--) { const x = F.from + (F.to - F.from) * i / n; d += "L" + X(x) + "," + Y(lo(x)); }
+    out += `<path d="${d}Z" class="fill" clip-path="url(#${cid})"/>`;
+  });
+  // 가로선 (y = k 같은 것)
+  (g.hlines || []).forEach(h => {
+    out += `<line x1="${P}" y1="${Y(h.y)}" x2="${W - P}" y2="${Y(h.y)}" class="hline"/>`;
+    if (h.label) out += `<text x="${W - P - 4}" y="${Y(h.y) - 6}" class="lbl" text-anchor="end">${esc(h.label)}</text>`;
+  });
+  // 함수 곡선
+  (g.fns || []).forEach((F, i) => {
+    out += `<path d="${path(F.f, F.from ?? x0, F.to ?? x1)}" class="curve" clip-path="url(#${cid})" style="stroke:${F.color || C[i]}"/>`;
+    if (F.label) {
+      const lx = F.lx ?? (x0 + (x1 - x0) * 0.82), ly = F.ly ?? F.f(lx), right = X(lx) > W * 0.68;
+      out += `<text x="${X(lx) + (right ? -8 : 6)}" y="${Y(ly) - 8}" class="lbl" text-anchor="${right ? "end" : "start"}" style="fill:${F.color || C[i]}">${esc(F.label)}</text>`;
+    }
+  });
+  // 점
+  (g.points || []).forEach(p => {
+    out += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" class="pt"/>`;
+    if (p.label) out += `<text x="${X(p.x) + 8}" y="${Y(p.y) + (p.below ? 16 : -8)}" class="lbl">${esc(p.label)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(g.title || "그래프")}">${out}</svg>` + (g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : "");
+}
+
 // ── 5분 수학: 대수 → 확통 → 미적분I 순서로 하루 한 문제씩 돈다
 const MQ = (window.MATHQ || [])[DAYNO % Math.max(1, (window.MATHQ || []).length)];
 function renderMath(day) {
@@ -273,6 +326,9 @@ function renderMath(day) {
   else { msg.textContent = `아쉬워요. 다시 해 보세요 (${m.tries}번 시도)`; msg.classList.add("wrong"); }
   $("math-steps").hidden = !done;
   $("math-steps").innerHTML = done ? MQ.steps.map(t => `<li>${esc(t)}</li>`).join("") : "";
+  const gf = $("math-graph");
+  gf.hidden = !(done && MQ.graph);
+  gf.innerHTML = done && MQ.graph ? plotSVG(MQ.graph) : "";
 }
 
 // ── 목표 틀

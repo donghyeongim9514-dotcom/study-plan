@@ -169,3 +169,14 @@ label input { margin-top: 4px; color: var(--ink); }
 .steps li:last-child { list-style: none; margin-left: -22px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--main) 12%, var(--card)); font-weight: 600; }
 #math-msg.right { color: var(--main); font-weight: 700; }
 #math-msg.wrong { color: var(--warn); font-weight: 700; }
+.graph { margin: 14px 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+.graph svg { width: 100%; height: auto; display: block; }
+.graph .grid { stroke: var(--line); stroke-width: 1; }
+.graph .axis { stroke: var(--soft); stroke-width: 1.4; }
+.graph .tick { fill: var(--soft); font-size: 11px; }
+.graph .curve { fill: none; stroke-width: 2.6; stroke-linejoin: round; }
+.graph .hline { stroke: var(--warn); stroke-width: 1.6; stroke-dasharray: 6 5; }
+.graph .fill { fill: color-mix(in srgb, var(--main) 22%, transparent); }
+.graph .pt { fill: var(--ink, currentColor); }
+.graph .lbl { font-size: 13px; font-weight: 700; fill: var(--ink, currentColor); }
+.graph figcaption { font-size: 13.5px; color: var(--soft); padding: 4px 6px 2px; }

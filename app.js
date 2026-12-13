@@ -630,6 +630,8 @@ const korean = err => {
   if (/Invalid login credentials/i.test(m)) return "이메일이나 비밀번호가 맞지 않아요.";
   if (/Email not confirmed/i.test(m)) return "메일함에서 인증 링크를 먼저 눌러 주세요.";
   if (/already registered|already been registered/i.test(m)) return "이미 가입된 이메일이에요. 로그인해 주세요.";
+  if (/invalid format|valid email/i.test(m)) return "이메일 주소 형식이 맞지 않아요. (예: abc@naver.com)";
+  if (/not authorized|sending.*email|confirmation email/i.test(m)) return "인증 메일을 보내지 못했어요. 만든 사람에게 알려 주세요.";
   if (/Password should be/i.test(m)) return "비밀번호는 8자 이상으로 해 주세요.";
   if (/rate limit/i.test(m)) return "너무 자주 시도했어요. 잠시 뒤에 다시 해 주세요.";
   if (/Failed to fetch|NetworkError/i.test(m)) return "서버에 연결하지 못했어요. 인터넷을 확인해 주세요.";

@@ -11,6 +11,6 @@
    두 값이 비어 있으면 앱은 지금처럼 "손님 모드"(이 브라우저에만 저장)로 동작한다.
    ===================================================================== */
 window.SUPABASE_CONFIG = {
-  url: "",
-  anonKey: ""
+  url: "https://cgycumgqzttohyijpegm.supabase.co",
+  anonKey: "sb_publishable_0myHVb-dSWld0yd5U3BtoA_5ua--Wmc"
 };

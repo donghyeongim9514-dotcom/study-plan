@@ -27,3 +27,6 @@ create policy "본인 기록 고치기" on public.study_state
 
 create policy "본인 기록 지우기" on public.study_state
   for delete using (auth.uid() = user_id);
+
+-- 로그인한 사용자 역할에 표 권한 주기 (실제 접근 범위는 위 RLS 규칙이 본인 줄로 제한)
+grant select, insert, update, delete on public.study_state to authenticated;

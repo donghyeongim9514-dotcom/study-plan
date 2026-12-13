@@ -627,10 +627,11 @@ try { if (cfg.url && cfg.anonKey && window.supabase) sb = window.supabase.create
 // Supabase 오류 문구를 알아듣기 쉬운 말로
 const korean = err => {
   const m = (err && err.message) || String(err);
-  if (/Invalid login credentials/i.test(m)) return "이메일이나 비밀번호가 맞지 않아요.";
+  if (/Invalid login credentials/i.test(m)) return "아이디나 비밀번호가 맞지 않아요.";
   if (/Email not confirmed/i.test(m)) return "메일함에서 인증 링크를 먼저 눌러 주세요.";
-  if (/already registered|already been registered/i.test(m)) return "이미 가입된 이메일이에요. 로그인해 주세요.";
-  if (/invalid format|valid email/i.test(m)) return "이메일 주소 형식이 맞지 않아요. (예: abc@naver.com)";
+  if (/already registered|already been registered|already exists/i.test(m)) return "이미 있는 아이디예요. 다른 아이디를 쓰거나, 내 아이디라면 로그인해 주세요.";
+  if (/no session/i.test(m)) return "가입은 됐지만 로그인이 안 됐어요. 로그인 버튼을 눌러 주세요.";
+  if (/invalid format|valid email/i.test(m)) return "아이디 형식이 맞지 않아요. 영문 소문자·숫자·_로 3~20자예요.";
   if (/not authorized|sending.*email|confirmation email/i.test(m)) return "인증 메일을 보내지 못했어요. 만든 사람에게 알려 주세요.";
   if (/Password should be/i.test(m)) return "비밀번호는 8자 이상으로 해 주세요.";
   if (/rate limit/i.test(m)) return "너무 자주 시도했어요. 잠시 뒤에 다시 해 주세요.";
@@ -672,22 +673,37 @@ function renderAccount() {
   $("acc-login").disabled = $("acc-signup").disabled = !sb;
   $("acc-guest").hidden = !!user;
   $("acc-user").hidden = !user;
-  $("account-btn").textContent = user ? user.email.split("@")[0] : "로그인";
-  if (user) $("acc-who").textContent = user.email;
+  $("account-btn").textContent = user ? shownName(user) : "로그인";
+  if (user) $("acc-who").textContent = user.email.endsWith("@" + ID_DOMAIN) ? `아이디: ${shownName(user)}` : user.email;
 }
 
 $("account-btn").addEventListener("click", () => show("account"));
 
+// 아이디 가입: 이메일을 받지 않고, 아이디를 내부용 주소(아이디@ID_DOMAIN)로 바꿔 Supabase에 넘긴다.
+// 메일은 보내지 않는다(Supabase에서 Confirm email을 꺼 두었다). '@'가 들어 있으면 예전 이메일 계정으로 본다.
+const ID_DOMAIN = "users.donghyeongim9514-dotcom.github.io";
+const shownName = u => u.email.split("@")[0];
+function toLoginEmail(raw, kind) {
+  const v = raw.trim().toLowerCase();
+  if (v.includes("@")) return kind === "up" ? { err: "아이디에는 @를 쓸 수 없어요. 영문 소문자·숫자·_만 써 주세요." } : { email: v };
+  if (!/^[a-z0-9_]{3,20}$/.test(v)) return { err: "아이디는 영문 소문자·숫자·_로 3~20자예요." };
+  return { email: `${v}@${ID_DOMAIN}` };
+}
+
 async function authAction(kind) {
-  const email = $("acc-email").value.trim(), pw = $("acc-pw").value;
-  if (!email || pw.length < 8) { $("acc-msg").textContent = "이메일과 8자 이상 비밀번호를 넣어 주세요."; return; }
+  const pw = $("acc-pw").value;
+  const r = toLoginEmail($("acc-email").value, kind);
+  if (r.err) { $("acc-msg").textContent = r.err; return; }
+  if (pw.length < 8) { $("acc-msg").textContent = "비밀번호는 8자 이상으로 해 주세요."; return; }
+  const email = r.email;
   $("acc-msg").textContent = kind === "up" ? "가입하는 중…" : "로그인하는 중…";
   try {
     if (kind === "up") {
-      const redirect = location.protocol.startsWith("http") ? location.origin + location.pathname : undefined;
-      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: redirect } });
+      const { data, error } = await sb.auth.signUp({ email, password: pw });
       if (error) throw error;
-      $("acc-msg").textContent = data.session ? "가입했어요!" : "가입 신청 완료! 메일함에서 인증 링크를 누른 뒤 로그인해 주세요.";
+      // 이미 있는 아이디면 Supabase는 오류 대신 세션 없는 결과를 준다
+      if (!data.session) throw new Error(data.user && data.user.identities && data.user.identities.length === 0 ? "already registered" : "no session");
+      $("acc-msg").textContent = "가입했어요!";
     } else {
       const { error } = await sb.auth.signInWithPassword({ email, password: pw });
       if (error) throw error;

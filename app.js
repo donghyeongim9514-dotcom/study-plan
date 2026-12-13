@@ -331,11 +331,12 @@ function renderMath(day) {
     return `<article class="mcard" data-k="${k}">
       <span class="field">${k + 1}번 · ${esc(Q.subject)} · ${esc(Q.unit)}</span>
       <p class="mathq">${esc(Q.q)}</p>
-      <form class="row mform" data-k="${k}">
-        <input type="number" inputmode="numeric" placeholder="답 (자연수)" value="${m.ans ?? ""}" ${done ? "disabled" : ""}>
-        <button type="submit" class="primary" ${done ? "disabled" : ""}>확인</button>
-        <button type="button" class="ghost mgive" ${done ? "disabled" : ""}>풀이 보기</button>
-      </form>
+      <div class="mchoices" data-k="${k}">${Q.choices.map((c, i) => {
+        const picked = (m.picks || []).includes(c);
+        const st = done && c === Q.answer ? "right" : picked ? "wrong" : "";
+        return `<button data-c="${c}" class="${st}" ${done || picked ? "disabled" : ""}>${"①②③④⑤"[i]} ${c}</button>`;
+      }).join("")}</div>
+      <button class="ghost mgive" data-k="${k}" ${done ? "hidden" : ""}>풀이 보기</button>
       <p class="msg ${cls}">${msg}</p>
       ${done && Q.graph ? `<figure class="graph">${plotSVG(Q.graph)}</figure>` : ""}
       ${done ? `<ol class="steps">${Q.steps.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
@@ -497,19 +498,21 @@ $("mtimer-btn").addEventListener("click", () => {
   }, 1000);
 });
 const mathDay = () => state.days[TODAY] || (state.days[TODAY] = { wrong: [] });
-$("math-list").addEventListener("submit", e => {
-  e.preventDefault();
-  const f = e.target.closest(".mform"); if (!f) return;
-  const v = f.querySelector("input").value.trim(); if (v === "") return;
-  const k = +f.dataset.k, m = mathList(mathDay())[k];
-  m.tries = (m.tries || 0) + 1; m.ans = +v; m.ok = +v === MQS[mathIdx(k)].answer;
-  if (m.ok) mstop();
-  save(); render();
-});
 $("math-list").addEventListener("click", e => {
-  const b = e.target.closest(".mgive"); if (!b) return;
-  const k = +b.closest(".mform").dataset.k, m = mathList(mathDay())[k];
-  m.gaveUp = true; mstop(); save(); render();
+  const give = e.target.closest(".mgive");
+  const pick = e.target.closest(".mchoices button");
+  if (!give && !pick) return;
+  const k = +(give ? give.dataset.k : pick.parentElement.dataset.k);
+  const m = mathList(mathDay())[k];
+  if (give) m.gaveUp = true;
+  else {
+    const c = +pick.dataset.c;
+    m.tries = (m.tries || 0) + 1;
+    if (c === MQS[mathIdx(k)].answer) m.ok = true;
+    else (m.picks || (m.picks = [])).push(c);
+  }
+  if (m.ok || m.gaveUp) mstop();
+  save(); render();
 });
 // 한 문제 더: 타이머를 5분으로 되돌리고 새 문제를 연다
 $("math-more").addEventListener("click", () => {

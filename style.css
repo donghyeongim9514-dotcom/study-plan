@@ -183,3 +183,11 @@ label input { margin-top: 4px; color: var(--ink); }
 .mcard { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 18px; }
 .mcard:first-child { border-top: 0; margin-top: 4px; padding-top: 0; }
 #math-more { width: 100%; margin-top: 18px; }
+.mchoices { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+@media (max-width: 520px) { .mchoices { grid-template-columns: 1fr 1fr; } }
+.mchoices button { min-height: 48px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; font-size: 16px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.mchoices button:hover:not(:disabled) { border-color: var(--main); }
+.mchoices button.right { border-color: var(--main); background: color-mix(in srgb, var(--main) 16%, var(--card)); font-weight: 800; }
+.mchoices button.wrong { border-color: var(--warn); color: var(--warn); text-decoration: line-through; }
+.mchoices button:disabled { cursor: default; }
+.mgive { margin-top: 10px; }

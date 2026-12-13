@@ -238,10 +238,10 @@ function renderQuote() {
   $("quote-by").textContent = `— ${q.by}`;
 }
 
-// ── 5분 독서: 지문은 명언과 엇갈리게 7씩 건너뛰며 고른다
+// ── 하루 독서: 지문은 명언과 엇갈리게 7씩 건너뛰며 고른다
 const READ = window.READINGS[(DAYNO * 7) % window.READINGS.length];
 function renderReading(day) {
-  $("read-field").textContent = READ.field;
+  $("read-field").textContent = READ.book ? `${READ.field} · ${READ.book}` : READ.field;
   $("read-title").textContent = READ.title;
   $("read-text").innerHTML = READ.text.split("\n\n").map(p => `<p>${esc(p)}</p>`).join("");
   $("read-q").textContent = READ.q;
@@ -481,15 +481,15 @@ function twice(btn, label, fn) {
 }
 twice($("regen"), "한 번 더 누르면 체크가 지워지고 새로 만들어요", () => { if (state.settings) { makePlan(TODAY); render(); } });
 
-// 5분 독서: 타이머와 문제
-let left = 300, timerId = null;
+// 하루 독서: 10분 타이머와 문제
+let left = 600, timerId = null;
 const showTime = () => {
   $("timer").textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
   $("timer").classList.toggle("over", left === 0);
 };
 $("timer-btn").addEventListener("click", () => {
   if (timerId) { clearInterval(timerId); timerId = null; $("timer-btn").textContent = "계속"; return; }
-  if (left === 0) left = 300;
+  if (left === 0) left = 600;
   $("timer-btn").textContent = "멈춤";
   timerId = setInterval(() => {
     left--; showTime();

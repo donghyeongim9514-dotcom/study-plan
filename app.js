@@ -309,32 +309,51 @@ function plotSVG(g) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(g.title || "그래프")}">${out}</svg>` + (g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : "");
 }
 
-// ── 5분 수학: 하루 기본 1문제, 원하면 2문제 더 (최대 3).
-//    하루에 3칸씩 넘어가므로 대수 → 확통 → 미적분I이 매일 한 번씩 나온다.
+// ── 5분 문제 (수학·국어·영어): 과목마다 하루 기본 1문제, 원하면 2문제 더 (최대 3).
+//    하루에 3칸씩 넘어가므로 수학은 대수 → 확통 → 미적분I, 국어는 독서 → 문학 → 문법이 매일 한 번씩 나온다.
 const MATH_MAX = 3;
-const MQS = window.MATHQ || [];
-const mathIdx = k => (DAYNO * MATH_MAX + k) % Math.max(1, MQS.length);
+const BANKS = {
+  math: { name: "수학", key: "maths", list: window.MATHQ || [] },
+  kor:  { name: "국어", key: "kors",  list: window.KORQ || [] },
+  eng:  { name: "영어", key: "engs",  list: window.ENGQ || [] },
+};
+let qsub = "math";
+const B = () => BANKS[qsub];
+const qIdx = k => (DAYNO * MATH_MAX + k) % Math.max(1, B().list.length);
+const answerIdx = Q => Q.ans != null ? Q.ans : Q.choices.indexOf(Q.answer);
 function mathList(day) {
-  if (!day.maths) day.maths = [{ tries: 0 }];
-  return day.maths;
+  const key = B().key;
+  if (!day[key]) day[key] = [{ tries: 0 }];
+  return day[key];
 }
+// 지문 표시: [[ ]]는 밑줄, 빈 줄은 문단, 줄바꿈은 그대로 (시)
+const richText = t => esc(t).split("\n\n").map(p => `<p>${p.replace(/\[\[(.+?)\]\]/g, "<u>$1</u>").replace(/\n/g, "<br>")}</p>`).join("");
 function renderMath(day) {
-  if (!MQS.length) return;
-  const list = day.maths || [{ tries: 0 }];
-  $("math-count").textContent = `오늘 ${list.length} / ${MATH_MAX}문제`;
+  document.querySelectorAll("#qsub button").forEach(b => b.classList.toggle("on", b.dataset.s === qsub));
+  const bank = B();
+  if (!bank.list.length) { $("math-list").innerHTML = ""; return; }
+  const list = day[bank.key] || [{ tries: 0 }];
+  $("math-count").textContent = `${bank.name} 오늘 ${list.length} / ${MATH_MAX}문제`;
   $("math-list").innerHTML = list.map((m, k) => {
-    const Q = MQS[mathIdx(k)], done = !!(m.ok || m.gaveUp);
+    const Q = bank.list[qIdx(k)], done = !!(m.ok || m.gaveUp), ai = answerIdx(Q);
     let msg = "", cls = "";
-    if (m.ok) { msg = `정답! (${m.tries}번 만에)`; cls = "right"; }
-    else if (m.gaveUp) { msg = `정답은 ${Q.answer}이에요. 풀이를 따라가 보고, 다음에 다시 혼자 풀어 보세요.`; cls = "wrong"; }
+    if (m.ok) { msg = `정답! (${m.tries}번 만에${m.tries === 1 ? "" : " · 찍어서 맞힌 건 아닌지 풀이 확인"})`; cls = "right"; }
+    else if (m.gaveUp) { msg = `정답은 ${"①②③④⑤"[ai]}${qsub === "math" ? " " + Q.answer : ""}이에요. 해설을 따라가 보고, 다음에 다시 혼자 풀어 보세요.`; cls = "wrong"; }
     else if (m.tries) { msg = `아쉬워요. 다시 해 보세요 (${m.tries}번 시도)`; cls = "wrong"; }
+    const givenFirst = Q.box && /주어진/.test(Q.q);
+    const box = Q.box ? `<div class="qbox">${qsub === "kor" ? "<b>&lt;보기&gt;</b>" : ""}${richText(Q.box)}</div>` : "";
+    const text = typeof Q.choices[0] === "string" && Q.choices.some(c => String(c).length > 12);
     return `<article class="mcard" data-k="${k}">
       <span class="field">${k + 1}번 · ${esc(Q.subject)} · ${esc(Q.unit)}</span>
-      <p class="mathq">${esc(Q.q)}</p>
-      <div class="mchoices" data-k="${k}">${Q.choices.map((c, i) => {
-        const picked = (m.picks || []).includes(c);
-        const st = done && c === Q.answer ? "right" : picked ? "wrong" : "";
-        return `<button data-c="${c}" class="${st}" ${done || picked ? "disabled" : ""}>${"①②③④⑤"[i]} ${c}</button>`;
+      ${qsub !== "math" ? `<p class="qstem">${esc(Q.q)}</p>` : ""}
+      ${givenFirst ? box : ""}
+      ${Q.passage ? `<div class="passage qpass">${richText(Q.passage)}</div>` : ""}
+      ${!givenFirst ? box : ""}
+      ${qsub === "math" ? `<p class="mathq">${esc(Q.q)}</p>` : ""}
+      <div class="mchoices ${text ? "long" : ""}" data-k="${k}">${Q.choices.map((c, i) => {
+        const picked = (m.picks || []).includes(i);
+        const st = done && i === ai ? "right" : picked ? "wrong" : "";
+        return `<button data-i="${i}" class="${st}" ${done || picked ? "disabled" : ""}>${/^[①-⑤]$/.test(String(c)) ? c : `${"①②③④⑤"[i]} ${esc(String(c))}`}</button>`;
       }).join("")}</div>
       <button class="ghost mgive" data-k="${k}" ${done ? "hidden" : ""}>풀이 보기</button>
       <p class="msg ${cls}">${msg}</p>
@@ -345,7 +364,7 @@ function renderMath(day) {
   const last = list[list.length - 1];
   const more = $("math-more");
   more.hidden = !(last.ok || last.gaveUp) || list.length >= MATH_MAX;
-  more.textContent = `한 문제 더 풀기 (${MATH_MAX - list.length}개 남음)`;
+  more.textContent = `${bank.name} 한 문제 더 풀기 (${MATH_MAX - list.length}개 남음)`;
 }
 
 // ── 목표 틀
@@ -506,13 +525,20 @@ $("math-list").addEventListener("click", e => {
   const m = mathList(mathDay())[k];
   if (give) m.gaveUp = true;
   else {
-    const c = +pick.dataset.c;
+    const i = +pick.dataset.i;
     m.tries = (m.tries || 0) + 1;
-    if (c === MQS[mathIdx(k)].answer) m.ok = true;
-    else (m.picks || (m.picks = [])).push(c);
+    if (i === answerIdx(B().list[qIdx(k)])) m.ok = true;
+    else (m.picks || (m.picks = [])).push(i);
   }
   if (m.ok || m.gaveUp) mstop();
   save(); render();
+});
+// 과목 바꾸기: 타이머는 5분으로 되돌린다
+$("qsub").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.dataset.s === qsub) return;
+  qsub = b.dataset.s;
+  mstop(); mleft = 300; mshow(); $("mtimer-btn").textContent = "시작";
+  render();
 });
 // 한 문제 더: 타이머를 5분으로 되돌리고 새 문제를 연다
 $("math-more").addEventListener("click", () => {

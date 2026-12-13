@@ -191,3 +191,15 @@ label input { margin-top: 4px; color: var(--ink); }
 .mchoices button.wrong { border-color: var(--warn); color: var(--warn); text-decoration: line-through; }
 .mchoices button:disabled { cursor: default; }
 .mgive { margin-top: 10px; }
+/* 5분 문제: 과목 선택, 발문, 지문, <보기> */
+.seg { display: flex; gap: 6px; margin-bottom: 14px; }
+.seg button { flex: 1; min-height: 44px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.seg button.on { background: var(--main); color: var(--main-ink); border-color: var(--main); }
+.qstem { font-weight: 700; font-size: 16px; margin: 10px 0 8px; }
+.qpass { font-size: 15.5px; line-height: 1.9; }
+.qpass u { text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.qbox { border: 1px solid var(--soft); border-radius: 8px; padding: 10px 14px; margin: 10px 0; font-size: 15px; line-height: 1.8; }
+.qbox b { display: block; text-align: center; margin-bottom: 4px; font-weight: 700; }
+.qbox p { margin: 0; }
+.mchoices.long { grid-template-columns: 1fr; }
+.mchoices.long button { text-align: left; padding: 10px 14px; line-height: 1.55; }

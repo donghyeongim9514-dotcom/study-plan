@@ -25,7 +25,7 @@
   <nav>
     <button data-view="today" class="on">오늘</button>
     <button data-view="reading">5분 독서</button>
-    <button data-view="math">5분 수학</button>
+    <button data-view="math">5분 문제</button>
     <button data-view="goals">목표</button>
     <button data-view="night">밤 기록</button>
     <button data-view="history">지난 기록</button>
@@ -68,6 +68,9 @@
 
   <!-- 5분 수학: 모의고사 4점 수준, 하루 1문제 + 원하면 2문제 더 -->
   <section id="math" class="view">
+    <div class="seg" id="qsub">
+      <button data-s="math" class="on">수학</button><button data-s="kor">국어</button><button data-s="eng">영어</button>
+    </div>
     <div class="read-head">
       <span class="field" id="math-count"></span>
       <div class="timer">
@@ -75,7 +78,7 @@
         <button class="ghost" id="mtimer-btn">시작</button>
       </div>
     </div>
-    <p class="hint">4점 문제는 5분 안에 못 풀어도 괜찮아요. 5분 동안 끝까지 붙잡아 보고, 막히면 풀이를 보세요.</p>
+    <p class="hint">수능 형식 그대로예요. 5분 안에 못 풀어도 괜찮으니 끝까지 붙잡아 보고, 막히면 풀이를 보세요.</p>
     <div id="math-list"></div>
     <button class="ghost" id="math-more" hidden>한 문제 더 풀기</button>
   </section>
@@ -185,6 +188,8 @@
 <script src="content.js"></script>
 <script src="math.js"></script>
 <script src="math2.js"></script>
+<script src="kor.js"></script>
+<script src="eng.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
